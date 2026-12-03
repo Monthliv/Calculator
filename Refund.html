@@ -359,7 +359,7 @@ function calculateRefund({ normalPrice, paidAmount, moveInDate, cancelDate, cont
   const dailyFeeTotal = Math.round(perDayRate * usedDays);
   const refund = Math.max(paidAmount - dailyFeeTotal - penalty, 0);
 
-  return { scenario: isSameDay ? '입실 당일 취소' : '입실 후 중도퇴실', refund, penalty, dailyFeeTotal, usedDays, blocked: false };
+  return { scenario: isSameDay ? '입실 당일 취소' : '입실 후 중도퇴실', refund, penalty, dailyFeeTotal, usedDays, isSameDay, blocked: false };
 }
 
 // ---- UI 컨트롤러 ----
@@ -504,7 +504,7 @@ function calculate() {
   resultAmount.innerHTML = `${r.refund.toLocaleString('ko-KR')}<span>원</span>`;
 
   let rows = '';
-  if (r.usedDays > 0) rows += `<div class="breakdown-row"><span>이용일수</span><b>${r.usedDays}박</b></div>`;
+  if (r.usedDays > 0) rows += `<div class="breakdown-row"><span>이용일수</span><b>${r.isSameDay ? '당일 (1일분)' : r.usedDays + '박'}</b></div>`;
   if (r.dailyFeeTotal > 0) rows += `<div class="breakdown-row"><span>일할 요금</span><b>${r.dailyFeeTotal.toLocaleString('ko-KR')}원</b></div>`;
   if (r.penalty > 0) rows += `<div class="breakdown-row"><span>위약금</span><b>${r.penalty.toLocaleString('ko-KR')}원</b></div>`;
   resultBreakdown.innerHTML = rows;
@@ -514,7 +514,7 @@ function calculate() {
     const pct = Math.min(100, (r.usedDays / 30) * 100);
     progressFill.style.width = pct + '%';
     progressFill.classList.toggle('over', r.blocked);
-    progressDaysLabel.textContent = `이용 ${r.usedDays}박`;
+    progressDaysLabel.textContent = r.isSameDay ? '입실 당일' : `이용 ${r.usedDays}박`;
   } else {
     progressBlock.style.display = 'none';
   }
