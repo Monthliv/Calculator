@@ -309,8 +309,8 @@
 
     <div class="progress-block" id="progressBlock" style="display:none">
       <div class="progress-label">
-        <span id="progressDaysLabel">이용 0일</span>
-        <span>1/2 거주 기준 15일</span>
+        <span id="progressDaysLabel">이용 0박</span>
+        <span>1/2 거주 기준 15박</span>
       </div>
       <div class="progress-track">
         <div class="progress-fill" id="progressFill"></div>
@@ -325,7 +325,7 @@
 
     <div class="disclaimer">
       <span class="disclaimer-icon">⚠️</span>
-      <div>계산 결과는 <span>예상 참고용</span>이며 실제 환불 금액과 다를 수 있습니다.<br>최종 환불 금액은 <span>고객센터</span>를 통해 정확히 확인해 주세요.</div>
+      <div>계산 결과는 <span>예상 참고용</span>이며 실제 환불 금액과 다를 수 있습니다.<br>최종 환불 금액은 <span>고객센터</span>를 통해 정확히 확인해 주세요.<br>단기 입실 및 일할 연장으로 결제된 입실료는 환불 대상에서 제외됩니다.<br><span>계약서에 특약이 있으면 특약 내용이 우선합니다.</span> 계약서 내용을 확인 부탁드립니다.</div>
     </div>
   </div>
 
@@ -346,7 +346,10 @@ function calculateRefund({ normalPrice, paidAmount, moveInDate, cancelDate, cont
     return { scenario: '입실 전 취소', refund, penalty, dailyFeeTotal: 0, usedDays: 0, blocked: false };
   }
 
-  const usedDays = Math.max(1, Math.round((cancelDate - moveInDate) / 86400000) + 1);
+  // 이용일수는 박 수로 센다(12/1 입실 → 12/5 퇴실 = 4박). 입실 당일 취소는 1일분을 받는다(제6조).
+  const nights = Math.round((cancelDate - moveInDate) / 86400000);
+  const isSameDay = nights === 0;
+  const usedDays = Math.max(1, nights);
 
   if (usedDays >= contractDays / 2) {
     return { scenario: '환불 불가 (1/2 이상 거주)', refund: 0, penalty: 0, dailyFeeTotal: 0, usedDays, blocked: true };
@@ -356,7 +359,7 @@ function calculateRefund({ normalPrice, paidAmount, moveInDate, cancelDate, cont
   const dailyFeeTotal = Math.round(perDayRate * usedDays);
   const refund = Math.max(paidAmount - dailyFeeTotal - penalty, 0);
 
-  return { scenario: '입실 후 중도퇴실', refund, penalty, dailyFeeTotal, usedDays, blocked: false };
+  return { scenario: isSameDay ? '입실 당일 취소' : '입실 후 중도퇴실', refund, penalty, dailyFeeTotal, usedDays, blocked: false };
 }
 
 // ---- UI 컨트롤러 ----
@@ -501,7 +504,7 @@ function calculate() {
   resultAmount.innerHTML = `${r.refund.toLocaleString('ko-KR')}<span>원</span>`;
 
   let rows = '';
-  if (r.usedDays > 0) rows += `<div class="breakdown-row"><span>이용일수</span><b>${r.usedDays}일</b></div>`;
+  if (r.usedDays > 0) rows += `<div class="breakdown-row"><span>이용일수</span><b>${r.usedDays}박</b></div>`;
   if (r.dailyFeeTotal > 0) rows += `<div class="breakdown-row"><span>일할 요금</span><b>${r.dailyFeeTotal.toLocaleString('ko-KR')}원</b></div>`;
   if (r.penalty > 0) rows += `<div class="breakdown-row"><span>위약금</span><b>${r.penalty.toLocaleString('ko-KR')}원</b></div>`;
   resultBreakdown.innerHTML = rows;
@@ -511,7 +514,7 @@ function calculate() {
     const pct = Math.min(100, (r.usedDays / 30) * 100);
     progressFill.style.width = pct + '%';
     progressFill.classList.toggle('over', r.blocked);
-    progressDaysLabel.textContent = `이용 ${r.usedDays}일`;
+    progressDaysLabel.textContent = `이용 ${r.usedDays}박`;
   } else {
     progressBlock.style.display = 'none';
   }
