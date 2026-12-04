@@ -97,7 +97,11 @@ async function loadRoomPrices(onLoaded) {
     const doc = await res.json();
     const rooms = unwrapFirestore((doc.fields || {}).rooms);
     if (!Array.isArray(rooms) || rooms.length === 0) return;
-    ROOMS = rooms;
+    // 사무실(임대 사무실 등)은 입실자용 계산기 대상이 아니라 목록에서 뺀다. 원장에는 대시보드
+    // 방 카드 가격 때문에 들어 있다. 룸타입 이름에 "사무실"이 들어간 행이 대상이다.
+    const residential = rooms.filter(x => !/사무실/.test(String((x && x.r) || '')));
+    if (residential.length === 0) return;
+    ROOMS = residential;
     if (onLoaded) onLoaded();
   } catch (e) {
     // 예비값으로 계속 동작한다 — 계산기가 멈추는 것보다 낫다.
